@@ -1,0 +1,4 @@
+* text=auto eol=lf
+data/q_values.csv -text
+*.png binary
+*.pdf binary
