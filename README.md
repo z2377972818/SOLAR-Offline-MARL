@@ -40,7 +40,7 @@ python -m pip install -r requirements.txt
 python reproduce.py
 ```
 
-Open `outputs/figure3/figure3.pdf` to see the four panels or [train from scratch](TRAINING.md) using OG-MARL.
+Open `outputs/figure3/figure3.pdf` for the four panels. The [training guide](TRAINING.md) covers the released OG-MARL Core experiment and [collecting new MAPPO trajectories](MAPPO.md).
 
 ## Figure 3
 

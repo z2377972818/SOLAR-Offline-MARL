@@ -2,7 +2,7 @@
 
 [Project](README.md) · [Q-value experiment](METHODS.md) · [Paper](https://proceedings.mlr.press/v306/zhang26ap.html)
 
-Use this guide to train new critics for the right panel of Figure 3. To evaluate the included 100 critics, run `python reproduce.py` directly. Neither workflow requires a StarCraft II installation.
+Use this guide to train new critics for the right panel of Figure 3. To evaluate the included 100 critics, run `python reproduce.py` directly. Both workflows use recorded data and run without a StarCraft II installation. To collect new trajectories in SMAC, follow the separate [MAPPO guide](MAPPO.md).
 
 ## 1. Prepare the offline data
 
@@ -49,7 +49,7 @@ The first command pretrains five Transformer world models in `local/world/`. The
 
 The original runs in this repository used Python 3.12, PyTorch 2.9.1 and H100 GPUs. The dataset, world models and action draws were shared across the 100 runs. New training can vary with hardware, libraries and stochastic updates. The training loop never reads the paper coordinates, the Q-value CSV or the subset targets.
 
-The release uses QMIX trajectories and a CQL temperature of 1.74 chosen during exploratory comparisons. For a separate comparison with the temperature implicit in Equation 15, pass `--cql-temperature 1.0 --out local/t1`. The dataset still differs from the MAPPO collection described in Appendix B.
+The [released OG-MARL Core experiment](METHODS.md#comparison-with-the-paper) uses a CQL temperature of 1.74 chosen during exploratory comparisons. For a separate comparison with the temperature implicit in Equation 15, pass `--cql-temperature 1.0 --out local/t1`. The dataset still differs from the MAPPO collection described in Appendix B.
 
 ## 3. Evaluate your checkpoints
 

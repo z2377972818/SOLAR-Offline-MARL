@@ -155,7 +155,9 @@ def render(groups, dest=DEST, *, fresh=False):
         )
 
     label(margin, 4, "SOLAR   /   Figure 3", 9, bold=True)
-    label(width - margin, 4, "5m_vs_6m Medium", 8, "right")
+    label(
+        width - margin, 4, "5m_vs_6m · Local training" if fresh else "5m_vs_6m Medium", 8, "right"
+    )
     for i, (stats, points) in enumerate(groups):
         left = margin + i * (strip_w + gutter)
         mid = left + strip_w / 2

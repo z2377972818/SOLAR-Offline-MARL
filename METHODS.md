@@ -40,7 +40,7 @@ The left panel replots the 200 vector marker centers in the right-hand panel on 
 
 The plotting code reads `reference/figure3_paper.csv` solely to show the reference panel and check its mean. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
 
-We use public [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories collected with QMIX. Appendix B describes MAPPO collection. We used a CQL temperature of 1.74 after exploratory comparisons with the published plot. Equation 15 corresponds to a temperature of 1. The [training guide](TRAINING.md) documents these settings. The public experiment uses its own sample and trained models. Agreement in the mean does not imply identical scatter plots or policy win rates.
+We use public [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories collected with QMIX. Appendix B describes MAPPO collection. The [optional MAPPO workflow](MAPPO.md) produces a separate dataset for new runs. We used a CQL temperature of 1.74 after exploratory comparisons with the published plot. Equation 15 has the form obtained by setting the temperature to 1 in our implementation. The paper does not explicitly report a temperature. The [training guide](TRAINING.md) documents these settings. The public experiment uses its own sample and trained models. Agreement in the mean does not imply identical scatter plots or policy win rates.
 
 ## From predictions to a panel
 

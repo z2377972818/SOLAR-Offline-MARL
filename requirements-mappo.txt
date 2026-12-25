@@ -1,0 +1,7 @@
+-r requirements.txt
+torch>=2.7,<3
+numpy==1.26.4
+protobuf==3.20.3
+PySC2==3.0.0
+s2clientprotocol==5.0.11.90136.0
+smac @ git+https://github.com/oxwhirl/smac.git@d6aab33f76abc3849c50463a8592a84f59a5ef84

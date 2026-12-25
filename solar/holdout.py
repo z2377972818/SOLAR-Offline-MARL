@@ -59,6 +59,11 @@ def prepare(data_path, root, seed):
     rng = np.random.default_rng(seed)
     usable, ood, available = sample_actions(d.s.numpy(), d.a.numpy(), d.legal.numpy(), idx, rng)
     eligible = idx[usable]
+    if len(eligible) < 200:
+        raise ValueError(
+            f"Only {len(eligible)} eligible test transitions. Collect more whole episodes "
+            "to sample the 200 distinct transitions required for Figure 3."
+        )
     selected = np.random.default_rng(seed + 1).choice(len(eligible), 200, replace=False)
     show = np.zeros(len(eligible), dtype=bool)
     show[selected] = True
