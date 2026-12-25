@@ -4,22 +4,17 @@
 
 ### Plateau-Triggered Potential Shaping under World-Model Uncertainty
 
-**Jusheng Zhang\***, **Yijia Fan\***, Ruiqi Chen, Jing Yang, Ziliang Chen, Yongsen Zheng,<br>
-Yanxi Chen, Jian Wang, Kwok-Yan Lam, Liang Lin, Keze Wang
-
-<sub>* Equal contribution</sub>
-
 [![Paper at PMLR](assets/pmlr.svg)](https://proceedings.mlr.press/v306/zhang26ap.html)
 [![ICML 2026 poster](assets/icml.svg)](https://icml.cc/virtual/2026/poster/63046)
 [![Paper PDF](assets/pdf.svg)](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ap/zhang26ap.pdf)
 [![Python 3.11+](assets/python.svg)](requirements.txt)
 
-[Overview](#overview) · [Quick start](#quick-start) · [Training](TRAINING.md) · [Experiments](METHODS.md) · [Citation](#citation)
+[Overview](#overview) · [Quick start](#quick-start) · [Training](TRAINING.md) · [Figure 3](#figure-3-comparison) · [Citation](#citation)
 
 </div>
 
 <p align="center"><img src="assets/solar.png" width="100%" alt="SOLAR framework with a multi-agent Transformer world model, policy rollouts and adaptive reward shaping."></p>
-<p align="center"><sub>Figure 2 from <a href="https://proceedings.mlr.press/v306/zhang26ap.html">Zhang et al., ICML 2026</a>. The world model simulates how agents interact and provides feedback for reward shaping.</sub></p>
+<p align="center"><sub>Figure 2 from <a href="https://proceedings.mlr.press/v306/zhang26ap.html">the ICML 2026 paper</a>. The world model simulates how agents interact and provides feedback for reward shaping.</sub></p>
 
 ## Overview
 
@@ -45,26 +40,16 @@ python -m pip install -r requirements.txt
 python reproduce.py
 ```
 
-Open `outputs/figure3/figure3.pdf` to inspect the result. See the [experiment and figures](METHODS.md) for the comparison with the paper, or [train from scratch](TRAINING.md) using OG-MARL.
+Open `outputs/figure3/figure3_comparison.pdf` to compare the runs with the paper, or [train from scratch](TRAINING.md) using OG-MARL.
+
+## Figure 3 comparison
+
+[![Left, SOLAR points digitized from Figure 3. Right, mean coordinates over all 100 runs on 5m_vs_6m Medium. Both panels use the same axes.](figures/figure3_comparison.png)](figures/figure3_comparison.pdf)
+
+The left panel uses coordinates extracted from the paper. The right averages all 100 runs per transition. The mean Q gaps differ by **1.20%**, with a wider spread of unseen-action Q values in the reproduction.
+
+[All four groups and protocol](METHODS.md) · [PDF](figures/figure3_comparison.pdf) · [Results](results/summary.csv)
 
 ## Citation
 
-<details>
-<summary>ICML 2026 · BibTeX</summary>
-
-```bibtex
-@InProceedings{pmlr-v306-zhang26ap,
-  title     = {{SOLAR} for Offline {MARL}: Plateau-Triggered Potential Shaping under World-Model Uncertainty},
-  author    = {Zhang, Jusheng and Fan, Yijia and Chen, Ruiqi and Yang, Jing and Chen, Ziliang and
-               Zheng, Yongsen and Chen, Yanxi and Wang, Jian and Lam, Kwok-Yan and Lin, Liang and Wang, Keze},
-  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
-  pages     = {155212--155233},
-  year      = {2026},
-  volume    = {306},
-  series    = {Proceedings of Machine Learning Research},
-  publisher = {PMLR},
-  url       = {https://proceedings.mlr.press/v306/zhang26ap.html}
-}
-```
-
-</details>
+[ICML 2026 proceedings](https://proceedings.mlr.press/v306/zhang26ap.html) · [BibTeX](CITATION.bib) · [Citation metadata](CITATION.cff)

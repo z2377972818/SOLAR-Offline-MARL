@@ -1,13 +1,15 @@
 """Build the summary tables, experiment images and a vector PDF from measured Q values."""
 
+import csv
 import math
+from statistics import mean
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from summarize import ROOT, build
+from summarize import REFERENCE, ROOT, build
 
 DEST = ROOT / "figures"
 INK, BLUE, RED = "#18384e", "#315c88", "#d33b27"
@@ -77,6 +79,69 @@ def draw(fig, y_top, stats, points, fresh=False):
     ax.plot(t, t, color=RED, lw=2.1, ls=(0, (3.6, 2)), dash_capstyle="butt", zorder=3)
 
 
+def compare_with_paper(groups, dest):
+    """Draw the paper's digitized SOLAR points next to the unselected seed average."""
+    with (ROOT / "reference/figure3_paper.csv").open(encoding="utf-8") as f:
+        paper = [(float(r["q_in"]), float(r["q_ood_mean"])) for r in csv.DictReader(f)]
+    if len(paper) != 200 or not math.isclose(
+        mean(x - y for x, y in paper), REFERENCE, abs_tol=1e-9
+    ):
+        raise ValueError("Unexpected Figure 3 reference data")
+    ((stats, points),) = [(s, p) for s, p in groups if s["selection_target"] is None]
+    measured = [(p["q_in"], p["q_ood_mean"]) for p in points]
+    if len(measured) != 200 or not math.isclose(
+        mean(x - y for x, y in measured), stats["gap"], abs_tol=1e-9
+    ):
+        raise ValueError("Full-run coordinates disagree with the reported gap")
+
+    # Leave room around every marker, including values outside the paper's axes.
+    xs, ys = zip(*(paper + measured))
+
+    def limits(values, low, high):
+        start, end = min(low, min(values)), max(high, max(values))
+        pad = 0.04 * (end - start)
+        return min(start, min(values) - pad), max(end, max(values) + pad)
+
+    xlim, ylim = limits(xs, -5, 27), limits(ys, -24, 12)
+    line = [max(xlim[0], ylim[0]), min(xlim[1], ylim[1])]
+
+    fig, axes = plt.subplots(1, 2, figsize=(183 / 25.4, 83 / 25.4), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.098, right=0.979, top=0.788, bottom=0.185, wspace=0.11)
+    n = stats["n"]
+    panels = [
+        ("Paper · Figure 3 (right)", paper),
+        (f"Reproduction · {n} run" + ("s" if n != 1 else ""), measured),
+    ]
+    for ax, (title, data) in zip(axes, panels):
+        gap = mean(x - y for x, y in data)
+        below = sum(x > y for x, y in data)
+        ax.text(0, 1.205, title, transform=ax.transAxes, color=INK, fontsize=9.2, weight="bold")
+        ax.text(
+            0,
+            1.065,
+            f"Mean gap {gap:.3f}     ·     {below}/{len(data)} below y = x",
+            transform=ax.transAxes,
+            color=INK,
+            fontsize=7.6,
+        )
+        ax.set(xlim=xlim, ylim=ylim)
+        ax.tick_params(colors=INK, length=2.5, width=0.6, labelsize=7.3)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["bottom", "left"]].set(color="#7792a8", linewidth=0.6)
+        ax.set_axisbelow(True)
+        ax.grid(ls=(0, (1, 1.5)), lw=0.7, color="#bdcfdf", alpha=0.8)
+        ax.scatter(*zip(*data), s=13, facecolor=BLUE, edgecolor="#305479", alpha=0.61, lw=0.2)
+        ax.plot(line, line, color=RED, lw=1.3, ls=(0, (3.6, 2)))
+    axes[0].set_ylabel("Mean Q of 10 unseen actions", fontsize=8.2, color=INK)
+    fig.text(0.54, 0.035, "Q of the logged joint action", ha="center", color=INK, fontsize=8.2)
+    fig.savefig(dest / "figure3_comparison.png", dpi=220)
+    fig.savefig(
+        dest / "figure3_comparison.pdf",
+        metadata={"CreationDate": None, "Title": "SOLAR | Figure 3 comparison"},
+    )
+    plt.close(fig)
+
+
 def render(groups, dest=DEST, *, fresh=False):
     dest.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update(
@@ -141,6 +206,7 @@ def render(groups, dest=DEST, *, fresh=False):
     )
     overview.savefig(dest / "overview.png", dpi=152.4, metadata={"Software": "SOLAR Figure 3"})
     plt.close(overview)
+    compare_with_paper(groups, dest)
 
 
 if __name__ == "__main__":

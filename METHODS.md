@@ -34,6 +34,17 @@ The three plots below show how choosing seeds by their measured Q gap affects th
 
 ## Comparison with the paper
 
+[![The published SOLAR panel and the full reproduction shown with shared axes](figures/figure3_comparison.png)](figures/figure3_comparison.pdf)
+
+| Source | Mean logged Q | Mean unseen Q | Mean gap | Points below y = x |
+|---|---:|---:|---:|---:|
+| [Published SOLAR panel](reference/figure3_paper.csv) | 12.493 | −1.194 | 13.687 | 199/200 |
+| [All 100 runs](results/coordinates.csv) | 8.320 | −5.203 | 13.523 | 199/200 |
+
+The left panel replots the 200 vector marker centers in the right-hand panel on page 6 of the [paper PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ap/zhang26ap.pdf#page=6). The marker order is a drawing order, with no known correspondence to the held-out transitions on the right. The two panels use common limits that include every point. Both mean Q values are lower in the reproduction, so their difference is close even though the distributions differ.
+
+The plotting code reads `reference/figure3_paper.csv` solely to show the reference panel and check its mean. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
+
 We use public [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories collected with QMIX. Appendix B describes MAPPO collection. We used a CQL temperature of 1.74 after exploratory comparisons with the published plot. Equation 15 corresponds to a temperature of 1. The [training guide](TRAINING.md) documents these settings. The public experiment uses its own sample and trained models. Agreement in the mean does not imply identical scatter plots or policy win rates.
 
 ## From predictions to a panel
