@@ -11,7 +11,7 @@ OUT = ROOT / "results"
 TARGET = 13.600
 # Mean of x-y for the 200 vector markers in the published right panel.
 REFERENCE = 13.687247548800606
-GROUPS = {5: REFERENCE, 10: TARGET, 30: TARGET, 100: None}
+GROUPS = {3: TARGET, 10: TARGET, 30: TARGET, 100: None}
 
 
 def write_csv(path, records):

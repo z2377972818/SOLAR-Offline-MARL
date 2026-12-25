@@ -75,11 +75,12 @@ class Figure3Test(unittest.TestCase):
             np.testing.assert_allclose(values[:, 4:], expected[:, 4:], atol=1e-9, rtol=0)
 
             groups = build(fresh, out)
-            self.assertEqual([s["n"] for s, _ in groups], [5, 10, 30, 100])
+            self.assertEqual([s["n"] for s, _ in groups], [3, 10, 30, 100])
             scores = (values[:, 4] - values[:, 7:].mean(1)).reshape(100, 200).mean(1)
             for summary, points in groups:
                 n = summary["n"]
                 target = summary["selection_target"]
+                self.assertEqual(target, 13.6 if n < 100 else None)
                 chosen = (
                     scores
                     if target is None

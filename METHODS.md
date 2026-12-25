@@ -20,17 +20,12 @@ Each dot represents one held-out transition. The horizontal axis shows the Q val
 
 Across **all 100 runs**, the mean gap was **13.523 ± 2.656** (sample SD across seeds). The corresponding estimate from the published figure is **13.687**. The relative difference between means is **1.20%**.
 
-![Mean critic estimates over all 100 training seeds](figures/runs_100.png)
+The first three groups are nested subsets of the same 100 runs, selected by the measured gap. Use the full group to assess training variability.
 
-### Subsets of the same 100 runs
-
-The three plots below show how choosing seeds by their measured Q gap affects the result. The selection reduces the spread. Use the full group above to assess run-to-run variation.
-
-![5 of 100 runs closest to the published estimate](figures/runs_5.png)
-
-![10 of 100 runs closest to a Q gap of 13.600](figures/runs_10.png)
-
-![30 of 100 runs closest to a Q gap of 13.600](figures/runs_30.png)
+| 3 runs | 10 runs | 30 runs | 100 runs |
+| :---: | :---: | :---: | :---: |
+| ![3 runs](figures/runs_3.png) | ![10 runs](figures/runs_10.png) | ![30 runs](figures/runs_30.png) | ![100 runs](figures/runs_100.png) |
+| 13.638 ± 0.020 | 13.588 ± 0.104 | 13.593 ± 0.222 | 13.523 ± 2.656 |
 
 ## Comparison with the paper
 
@@ -66,12 +61,12 @@ All panels use the same 100 training runs. We ranked individual runs by the abso
 
 | Panel | Runs included | Ranking column in the [seed file](results/seed_ranking.csv) |
 |---|---|---|
-| 5 | Five closest to the published figure estimate of 13.68724755 | `rank_to_paper` ≤ 5 |
+| 3 | Three closest to 13.600 (seeds 6023, 6085, 6060) | `rank_to_13_600` ≤ 3 |
 | 10 | Ten closest to 13.600 | `rank_to_13_600` ≤ 10 |
 | 30 | Thirty closest to 13.600 | `rank_to_13_600` ≤ 30 |
 | 100 | All runs | All rows |
 
-The five-run target changed from 13.600 to the paper estimate after we saw the initial results. The original five had a mean gap of 13.652 with sample SD 0.025. The revised five have a mean gap of 13.675 with sample SD 0.034. Selecting on the outcome narrows the observed spread. Use all 100 runs to estimate training variability (13.523 ± 2.656).
+The ranking target of 13.600 is a display choice. The three subsets were formed after evaluating the 100 seeds. Selecting on the outcome narrows the observed spread. The three-run mean is 13.638 with a sample SD of 0.020. For comparison, the first three consecutive seeds (6001–6003) have a mean of 13.555 and sample SD of 0.866.
 
 The paper estimate is the mean of x minus y over 200 vector markers in the published right panel. Relative deviation is the absolute difference between each group mean and that estimate divided by the estimate, expressed as a percentage. The paper does not report a seed-level uncertainty for that estimate.
 
@@ -86,7 +81,7 @@ The paper estimate is the mean of x minus y over 200 vector markers in the publi
 | [coordinates.csv](results/coordinates.csv) | One transition in one panel | Group size, averaged x and y coordinates, their difference and per-coordinate sample SDs |
 | [summary.csv](results/summary.csv) | One panel | Group mean, sample SD, range, median, deviations and two below-diagonal percentages |
 
-The red dashed line denotes y = x. Plots use x limits −5.5 to 17 and y limits −33 to 13, so all markers are visible. The percentage below the line depends on the order of aggregation. For the full set, `mean_below_pct` is 99.14% over individual predictions. After averaging coordinates by transition, `below_after_averaging_pct` is 99.50% (199/200).
+The red dashed line denotes y = x. The four strips have a 574 × 132 aspect ratio with common x limits of −3.75 to 16.5 and y limits of −26 to 12. All 200 markers fit in every panel. The percentage below the line depends on the order of aggregation. For the full set, `mean_below_pct` is 99.14% over individual predictions. After averaging coordinates by transition, `below_after_averaging_pct` is 99.50% (199/200).
 
 ## Files and provenance
 

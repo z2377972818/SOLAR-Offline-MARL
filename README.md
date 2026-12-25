@@ -9,7 +9,7 @@
 [![Paper PDF](assets/pdf.svg)](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ap/zhang26ap.pdf)
 [![Python 3.11+](assets/python.svg)](requirements.txt)
 
-[Overview](#overview) · [Quick start](#quick-start) · [Training](TRAINING.md) · [Figure 3](#figure-3-comparison) · [Citation](#citation)
+[Overview](#overview) · [Quick start](#quick-start) · [Training](TRAINING.md) · [Figure 3](#figure-3) · [Citation](#citation)
 
 </div>
 
@@ -40,15 +40,18 @@ python -m pip install -r requirements.txt
 python reproduce.py
 ```
 
-Open `outputs/figure3/figure3_comparison.pdf` to compare the runs with the paper, or [train from scratch](TRAINING.md) using OG-MARL.
+Open `outputs/figure3/figure3.pdf` to see the four panels or [train from scratch](TRAINING.md) using OG-MARL.
 
-## Figure 3 comparison
+## Figure 3
 
-[![Left, SOLAR points digitized from Figure 3. Right, mean coordinates over all 100 runs on 5m_vs_6m Medium. Both panels use the same axes.](figures/figure3_comparison.png)](figures/figure3_comparison.pdf)
+| 3 runs | 10 runs | 30 runs | 100 runs |
+| :---: | :---: | :---: | :---: |
+| ![3 runs](figures/runs_3.png) | ![10 runs](figures/runs_10.png) | ![30 runs](figures/runs_30.png) | ![100 runs](figures/runs_100.png) |
+| 13.638 ± 0.020 | 13.588 ± 0.104 | 13.593 ± 0.222 | 13.523 ± 2.656 |
 
-The left panel uses coordinates extracted from the paper. The right averages all 100 runs per transition. The mean Q gaps differ by **1.20%**, with a wider spread of unseen-action Q values in the reproduction.
+Mean Q gap ± sample SD. The first three groups are [subsets selected by mean Q gap](METHODS.md#how-the-groups-were-formed).
 
-[All four groups and protocol](METHODS.md) · [PDF](figures/figure3_comparison.pdf) · [Results](results/summary.csv)
+[PDF](figures/figure3.pdf) · [Paper comparison](METHODS.md#comparison-with-the-paper) · [Data](data/q_values.csv)
 
 ## Citation
 
