@@ -31,14 +31,9 @@ The first three groups are nested subsets of the same 100 runs, selected by the 
 
 [![The published SOLAR panel and the full reproduction shown with shared axes](figures/figure3_comparison.png)](figures/figure3_comparison.pdf)
 
-| Source | Mean logged Q | Mean unseen Q | Mean gap | Points below y = x |
-|---|---:|---:|---:|---:|
-| [Published SOLAR panel](reference/figure3_paper.csv) | 12.493 | −1.194 | 13.687 | 199/200 |
-| [All 100 runs](results/coordinates.csv) | 8.320 | −5.203 | 13.523 | 199/200 |
-
 The left panel replots the 200 vector marker centers in the right-hand panel on page 6 of the [paper PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ap/zhang26ap.pdf#page=6). The marker order is a drawing order, with no known correspondence to the held-out transitions on the right. The two panels use common limits that include every point. Both mean Q values are lower in the reproduction, so their difference is close even though the distributions differ.
 
-The plotting code reads `reference/figure3_paper.csv` solely to show the reference panel and check its mean. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
+The plotting code reads [`reference/figure3_paper.csv`](reference/figure3_paper.csv) solely to show the reference panel and check its mean. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
 
 All 100 runs used [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories whose [collection policy for `5m_vs_6m`](https://instadeepai.github.io/og-marl/dataset_cards/og_marl/#:~:text=5m_vs_6m) differs from the MAPPO policy described in Appendix B.
 
