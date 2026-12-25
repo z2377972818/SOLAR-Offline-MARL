@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "Please cite the SOLAR paper when referring to the method."
+title: "SOLAR for Offline MARL"
+type: software
+authors:
+  - name: "SOLAR-Offline-MARL contributors"
+repository-code: "https://github.com/z2377972818/SOLAR-Offline-MARL"
+preferred-citation:
+  type: conference-paper
+  title: "SOLAR for Offline MARL: Plateau-Triggered Potential Shaping under World-Model Uncertainty"
+  authors:
+    - family-names: Zhang
+      given-names: Jusheng
+    - family-names: Fan
+      given-names: Yijia
+    - family-names: Chen
+      given-names: Ruiqi
+    - family-names: Yang
+      given-names: Jing
+    - family-names: Chen
+      given-names: Ziliang
+    - family-names: Zheng
+      given-names: Yongsen
+    - family-names: Chen
+      given-names: Yanxi
+    - family-names: Wang
+      given-names: Jian
+    - family-names: Lam
+      given-names: Kwok-Yan
+    - family-names: Lin
+      given-names: Liang
+    - family-names: Wang
+      given-names: Keze
+  collection-title: "Proceedings of the 43rd International Conference on Machine Learning"
+  volume: 306
+  start: 155212
+  end: 155233
+  year: 2026
+  publisher:
+    name: PMLR
+  url: "https://proceedings.mlr.press/v306/zhang26ap.html"

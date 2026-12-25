@@ -2,3 +2,4 @@
 data/q_values.csv -text
 *.png binary
 *.pdf binary
+*.npz binary

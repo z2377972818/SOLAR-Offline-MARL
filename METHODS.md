@@ -1,6 +1,40 @@
-# Data and methods
+# Q values for logged and unseen joint actions
 
-This repository covers the Figure 3 Q-value analysis for SOLAR on SMAC v1, `5m_vs_6m Medium`. The [paper](https://openreview.net/pdf?id=aa0XMDcCQb) describes the experiment in Section 4.4. We use public [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories collected with QMIX. The paper describes MAPPO collection. Our exploratory configuration used CQL temperature 1.74 after earlier comparisons with the published plot. Differences in sampling and configuration limit comparisons to the original results.
+[Project](README.md) · [Training](TRAINING.md) · [PDF](figures/figure3.pdf) · [Per-seed predictions](data/q_values.csv) · [Summary](results/summary.csv)
+
+In Section 4.4 of the [SOLAR paper](https://proceedings.mlr.press/v306/zhang26ap.html), the right panel of Figure 3 asks how the critic values joint actions absent from the dataset. This experiment repeats that comparison on SMAC v1, `5m_vs_6m Medium`.
+
+## Evaluate on CPU
+
+```bash
+python -m pip install -r requirements.txt
+python reproduce.py
+python -m unittest discover -s tests -v
+```
+
+[reproduce.py](reproduce.py) runs the [critic forward pass](solar/figure3.py) on the included inputs, writes 220,000 predictions to `outputs/figure3/q_values.csv`, and builds the figures and tables from that new file. The [tests](tests/test_figure3.py) separately check every prediction and all 800 plotted coordinates against the archived results. The CPU workflow requires NumPy and Matplotlib. When PyTorch is installed, an additional test checks the NumPy evaluation against the training network.
+
+## Results
+
+Each dot represents one held-out transition. The horizontal axis shows the Q value of the logged joint action. The vertical axis shows the average Q value of ten sampled unseen joint actions. Below the red line, the logged action scores higher than that average. An individual unseen action can still score higher than the logged action.
+
+Across **all 100 runs**, the mean gap was **13.523 ± 2.656** (sample SD across seeds). The corresponding estimate from the published figure is **13.687**. The relative difference between means is **1.20%**.
+
+![Mean critic estimates over all 100 training seeds](figures/runs_100.png)
+
+### Subsets of the same 100 runs
+
+The three plots below show how choosing seeds by their measured Q gap affects the result. The selection reduces the spread. Use the full group above to assess run-to-run variation.
+
+![5 of 100 runs closest to the published estimate](figures/runs_5.png)
+
+![10 of 100 runs closest to a Q gap of 13.600](figures/runs_10.png)
+
+![30 of 100 runs closest to a Q gap of 13.600](figures/runs_30.png)
+
+## Comparison with the paper
+
+We use public [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories collected with QMIX. Appendix B describes MAPPO collection. We used a CQL temperature of 1.74 after exploratory comparisons with the published plot. Equation 15 corresponds to a temperature of 1. The [training guide](TRAINING.md) documents these settings. The public experiment uses its own sample and trained models. Agreement in the mean does not imply identical scatter plots or policy win rates.
 
 ## From predictions to a panel
 
@@ -28,12 +62,14 @@ All panels use the same 100 training runs. We ranked individual runs by the abso
 
 The five-run target changed from 13.600 to the paper estimate after we saw the initial results. The original five had a mean gap of 13.652 with sample SD 0.025. The revised five have a mean gap of 13.675 with sample SD 0.034. Selecting on the outcome narrows the observed spread. Use all 100 runs to estimate training variability (13.523 ± 2.656).
 
-The paper estimate is the mean of x minus y over 200 vector markers in the published right panel. Relative deviation is the absolute difference between each group mean and that estimate divided by the estimate, expressed as a percentage. Matching a mean does not establish agreement in the scatter distribution or policy win rates.
+The paper estimate is the mean of x minus y over 200 vector markers in the published right panel. Relative deviation is the absolute difference between each group mean and that estimate divided by the estimate, expressed as a percentage. The paper does not report a seed-level uncertainty for that estimate.
 
 ## Data dictionary
 
 | File | Unit | Contents |
 |---|---|---|
+| [panel.npz](data/panel.npz) | One transition | Global state, legal action masks, logged action, sampled actions and transition identifiers |
+| [critics.npz](data/critics.npz) | One set of network weights per seed | The three linear layers of each online Q network. No actor or target network is needed for inference |
 | [q_values.csv](data/q_values.csv) | One seed and transition | Seed ID, transition ID, episode index, timestep, logged Q, unseen-action mean, gap and all ten unseen-action Q values |
 | [seed_ranking.csv](results/seed_ranking.csv) | One seed | Mean gap, both ranks and distances, and percentage below the diagonal |
 | [coordinates.csv](results/coordinates.csv) | One transition in one panel | Group size, averaged x and y coordinates, their difference and per-coordinate sample SDs |
@@ -41,8 +77,10 @@ The paper estimate is the mean of x minus y over 200 vector markers in the publi
 
 The red dashed line denotes y = x. Plots use x limits −5.5 to 17 and y limits −33 to 13, so all markers are visible. The percentage below the line depends on the order of aggregation. For the full set, `mean_below_pct` is 99.14% over individual predictions. After averaging coordinates by transition, `below_after_averaging_pct` is 99.50% (199/200).
 
-## Rebuild
+## Files and provenance
 
-Use Python 3.9 or newer. Run `python summarize.py` to rebuild the tables with the standard library. To regenerate the images and PDF, run `python -m pip install -r requirements.txt` and then `python plot.py`. The release covers recorded Q values, statistical summaries and plotting code. Training and environment evaluation are outside its scope.
+- `data/critics.npz` preserves the float32 weights and biases from the final online networks. Rows follow the `seeds` array. The critic takes 98 state features and five 12-way one-hot actions, followed by two 256-unit ReLU layers and a scalar output. Evaluation uses float64 arithmetic. Small floating-point differences can occur across platforms.
+- `data/panel.npz` is a subset adapted from [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/blob/27331779156da99d2c7b06d8427702928428ee6d/README.md) by Formanek et al., distributed under the [Apache License 2.0](data/OG-MARL-LICENSE.txt). We selected the transitions, retained states, joint actions and masks, and added identifiers and sampled actions. See [Putting Data at the Centre of Offline Multi-Agent Reinforcement Learning](https://arxiv.org/abs/2409.12001).
+- [summarize.py](summarize.py) and [plot.py](plot.py) can also rebuild the archived files directly from the checked-in CSV. To verify file integrity, run `sha256sum -c SHA256SUMS` before replacing any files.
 
-[Back to the figures](README.md)
+[Back to SOLAR](README.md)
