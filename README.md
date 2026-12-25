@@ -47,9 +47,9 @@ Open `outputs/figure3/figure3.pdf` for the four panels. [New SOLAR training](TRA
 | 3 runs | 10 runs | 30 runs | 100 runs |
 | :---: | :---: | :---: | :---: |
 | ![3 runs](figures/runs_3.png) | ![10 runs](figures/runs_10.png) | ![30 runs](figures/runs_30.png) | ![100 runs](figures/runs_100.png) |
-| 13.638 ± 0.020 | 13.588 ± 0.104 | 13.593 ± 0.222 | 13.523 ± 2.656 |
+| 13.555 ± 0.866 | 12.939 ± 1.100 | 13.305 ± 1.207 | 13.523 ± 2.656 |
 
-Mean Q gap ± sample SD. The first three groups are [subsets selected by mean Q gap](METHODS.md#how-the-groups-were-formed).
+Mean Q gap ± sample SD. Each panel uses the [first N seeds in numerical order](METHODS.md#how-the-groups-were-formed), starting at 6001. **All 100 runs** form the primary result.
 
 [PDF](figures/figure3.pdf) · [Paper comparison](METHODS.md#comparison-with-the-paper) · [Data](data/q_values.csv)
 

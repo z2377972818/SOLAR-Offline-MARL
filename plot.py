@@ -9,13 +9,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from summarize import REFERENCE, ROOT, build
+from summarize import ROOT, build
 
 DEST = ROOT / "figures"
 INK, BLUE, RED = "#18384e", "#315c88", "#d33b27"
 # Match the 574 by 132 px example at four pixels per millimeter.
 WIDTH, HEIGHT = 143.5, 33
-XLIM, YLIM = (-3.75, 16.5), (-26, 12)
+XLIM, YLIM = (-5, 16.5), (-26, 12)
 
 
 def scatter(ax, points, fresh=False):
@@ -61,14 +61,12 @@ def scatter(ax, points, fresh=False):
 
 
 def compare_with_paper(groups, dest):
-    """Draw the paper's digitized SOLAR points next to the unselected seed average."""
+    """Draw the paper's digitized SOLAR points next to the average over all runs."""
     with (ROOT / "reference/figure3_paper.csv").open(encoding="utf-8") as f:
         paper = [(float(r["q_in"]), float(r["q_ood_mean"])) for r in csv.DictReader(f)]
-    if len(paper) != 200 or not math.isclose(
-        mean(x - y for x, y in paper), REFERENCE, abs_tol=1e-9
-    ):
-        raise ValueError("Unexpected Figure 3 reference data")
-    ((stats, points),) = [(s, p) for s, p in groups if s["selection_target"] is None]
+    if len(paper) != 200 or not all(math.isfinite(v) for pair in paper for v in pair):
+        raise ValueError("Expected 200 finite marker coordinates from the paper")
+    ((stats, points),) = [(s, p) for s, p in groups if s["group"] == "all runs"]
     measured = [(p["q_in"], p["q_ood_mean"]) for p in points]
     if len(measured) != 200 or not math.isclose(
         mean(x - y for x, y in measured), stats["gap"], abs_tol=1e-9
@@ -184,7 +182,7 @@ def render(groups, dest=DEST, *, fresh=False):
     note = (
         "All supplied runs are included."
         if fresh
-        else "The first three groups are subsets selected by mean Q gap."
+        else "Each panel uses the first n seeds in ascending order, starting at 6001."
     )
     label(margin, height - 3, "Mean Q gap ± sample SD across runs. " + note, 7.25)
     overview.savefig(
@@ -193,7 +191,7 @@ def render(groups, dest=DEST, *, fresh=False):
             "CreationDate": None,
             "Title": "SOLAR Figure 3 | Local training"
             if fresh
-            else "SOLAR Figure 3 | Seed selection",
+            else "SOLAR Figure 3 | Results by seed count",
         },
     )
     overview.savefig(dest / "overview.png", dpi=203.2, metadata={"Software": "SOLAR Figure 3"})

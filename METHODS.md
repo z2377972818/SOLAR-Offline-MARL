@@ -20,12 +20,12 @@ Each dot represents one held-out transition. The horizontal axis shows the Q val
 
 Across **all 100 runs**, the mean gap was **13.523 ± 2.656** (sample SD across seeds). The corresponding estimate from the published figure is **13.687**. The relative difference between means is **1.20%**.
 
-The first three groups are nested subsets of the same 100 runs, selected by the measured gap. Use the full group to assess training variability.
+The smaller panels show how the estimate changes as more seeds are included. They overlap and share the same transitions. Use the complete 100-run result to assess training variability.
 
 | 3 runs | 10 runs | 30 runs | 100 runs |
 | :---: | :---: | :---: | :---: |
 | ![3 runs](figures/runs_3.png) | ![10 runs](figures/runs_10.png) | ![30 runs](figures/runs_30.png) | ![100 runs](figures/runs_100.png) |
-| 13.638 ± 0.020 | 13.588 ± 0.104 | 13.593 ± 0.222 | 13.523 ± 2.656 |
+| 13.555 ± 0.866 | 12.939 ± 1.100 | 13.305 ± 1.207 | 13.523 ± 2.656 |
 
 ## Comparison with the paper
 
@@ -33,7 +33,7 @@ The first three groups are nested subsets of the same 100 runs, selected by the 
 
 The left panel replots the 200 vector marker centers in the right-hand panel on page 6 of the [paper PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ap/zhang26ap.pdf#page=6). The marker order is a drawing order, with no known correspondence to the held-out transitions on the right. The two panels use common limits that include every point. Both mean Q values are lower in the reproduction, so their difference is close even though the distributions differ.
 
-The plotting code reads [`reference/figure3_paper.csv`](reference/figure3_paper.csv) solely to show the reference panel and check its mean. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
+The plotting code reads [`reference/figure3_paper.csv`](reference/figure3_paper.csv) only when drawing the separate comparison. The paper mean is computed from the coordinates in that file. The reproduction comes from the evaluated critics. Running `python reproduce.py` also writes the [comparison PDF](figures/figure3_comparison.pdf) to `outputs/figure3/figure3_comparison.pdf`.
 
 All 100 runs used [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories whose [collection policy for `5m_vs_6m`](https://instadeepai.github.io/og-marl/dataset_cards/og_marl/#:~:text=5m_vs_6m) differs from the MAPPO policy described in Appendix B.
 
@@ -54,18 +54,18 @@ We calculate sample SD over the per-seed scores, with denominator n − 1. It me
 
 ## How the groups were formed
 
-All panels use the same 100 training runs. We ranked individual runs by the absolute distance of their unrounded mean Q gap from a specified value, breaking ties by ascending seed ID.
+The primary result includes every seed from 6001 through 6100. For each smaller panel, [summarize.py](summarize.py) sorts the seed IDs numerically and takes the first N IDs. Group membership depends only on those IDs. The [per-seed statistics](results/seed_stats.csv) are listed in that same order.
 
-| Panel | Runs included | Ranking column in the [seed file](results/seed_ranking.csv) |
-|---|---|---|
-| 3 | Three closest to 13.600 (seeds 6023, 6085, 6060) | `rank_to_13_600` ≤ 3 |
-| 10 | Ten closest to 13.600 | `rank_to_13_600` ≤ 10 |
-| 30 | Thirty closest to 13.600 | `rank_to_13_600` ≤ 30 |
-| 100 | All runs | All rows |
+| Panel | Inclusive seed range |
+|---|---|
+| 3 runs | 6001–6003 |
+| 10 runs | 6001–6010 |
+| 30 runs | 6001–6030 |
+| 100 runs | 6001–6100 |
 
-The ranking target of 13.600 is a display choice. The three subsets were formed after evaluating the 100 seeds. Selecting on the outcome narrows the observed spread. The three-run mean is 13.638 with a sample SD of 0.020. For comparison, the first three consecutive seeds (6001–6003) have a mean of 13.555 and sample SD of 0.866.
+**Correction.** An earlier release chose the smaller groups by proximity to a desired mean gap. This understated the observed variation across seeds. We replaced those panels after reviewing the results and recomputed all statistics from the original predictions. The full 100-run result is unchanged. These nested panels describe the existing runs and are not independent replications.
 
-The paper estimate is the mean of x minus y over 200 vector markers in the published right panel. Relative deviation is the absolute difference between each group mean and that estimate divided by the estimate, expressed as a percentage. The paper does not report a seed-level uncertainty for that estimate.
+The paper estimate averages x minus y over the 200 markers in the published right panel. The percentage difference uses the absolute difference between the full-cohort mean and the paper estimate, divided by the absolute paper estimate. The paper does not report a seed-level uncertainty for that estimate.
 
 ## Data dictionary
 
@@ -74,11 +74,11 @@ The paper estimate is the mean of x minus y over 200 vector markers in the publi
 | [panel.npz](data/panel.npz) | One transition | Global state, legal action masks, logged action, sampled actions and transition identifiers |
 | [critics.npz](data/critics.npz) | One set of network weights per seed | The three linear layers of each online Q network. No actor or target network is needed for inference |
 | [q_values.csv](data/q_values.csv) | One seed and transition | Seed ID, transition ID, episode index, timestep, logged Q, unseen-action mean, gap and all ten unseen-action Q values |
-| [seed_ranking.csv](results/seed_ranking.csv) | One seed | Mean gap, both ranks and distances, and percentage below the diagonal |
+| [seed_stats.csv](results/seed_stats.csv) | One seed | Seed ID, mean gap and percentage below the diagonal |
 | [coordinates.csv](results/coordinates.csv) | One transition in one panel | Group size, averaged x and y coordinates, their difference and per-coordinate sample SDs |
-| [summary.csv](results/summary.csv) | One panel | Group mean, sample SD, range, median, deviations and two below-diagonal percentages |
+| [summary.csv](results/summary.csv) | One panel | Seed range, mean gap, sample SD, extrema, median and two below-diagonal percentages |
 
-The red dashed line denotes y = x. The four strips have a 574 × 132 aspect ratio with common x limits of −3.75 to 16.5 and y limits of −26 to 12. All 200 markers fit in every panel. The percentage below the line depends on the order of aggregation. For the full set, `mean_below_pct` is 99.14% over individual predictions. After averaging coordinates by transition, `below_after_averaging_pct` is 99.50% (199/200).
+The red dashed line denotes y = x. The four strips have a 574 × 132 aspect ratio with common x limits of −5 to 16.5 and y limits of −26 to 12. All 200 markers fit in every panel. The percentage below the line depends on the order of aggregation. For the full set, `mean_below_pct` is 99.14% over individual predictions. After averaging coordinates by transition, `below_after_averaging_pct` is 99.50% (199/200).
 
 ## Files and provenance
 

@@ -8,10 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "q_values.csv"
 OUT = ROOT / "results"
-TARGET = 13.600
-# Mean of x-y for the 200 vector markers in the published right panel.
-REFERENCE = 13.687247548800606
-GROUPS = {3: TARGET, 10: TARGET, 30: TARGET, 100: None}
+PANEL_SIZES = (3, 10, 30, 100)
 
 
 def write_csv(path, records):
@@ -52,36 +49,29 @@ def load(path=DATA, *, fresh=False):
     return runs, keys
 
 
-def rank_runs(runs):
-    gaps = {seed: st.mean(x - y for x, y in panel.values()) for seed, panel in runs.items()}
+def seed_groups(seed_ids, *, fresh=False):
+    """Fix membership from numeric IDs alone, independent of measurements and file order."""
+    seeds = sorted(seed_ids)
+    if fresh:
+        return [seeds]
+    return [seeds[:n] for n in PANEL_SIZES]
 
-    def ranks(target):
-        order = sorted(gaps, key=lambda s: (abs(gaps[s] - target), s))
-        return {s: i for i, s in enumerate(order, 1)}
 
-    by_target, by_paper = ranks(TARGET), ranks(REFERENCE)
-    rows = []
-    for seed in sorted(gaps):
-        gap = gaps[seed]
-        n = len(runs[seed])
-        rows.append(
-            dict(
-                seed=seed,
-                mean_gap=gap,
-                rank_to_13_600=by_target[seed],
-                rank_to_paper=by_paper[seed],
-                distance_to_13_600=abs(gap - TARGET),
-                distance_to_paper=abs(gap - REFERENCE),
-                below_pct=100 * sum(x > y for x, y in runs[seed].values()) / n,
-            )
+def seed_stats(runs):
+    rows = {}
+    for seed in sorted(runs):
+        pairs = runs[seed].values()
+        rows[seed] = dict(
+            seed=seed,
+            mean_gap=st.mean(x - y for x, y in pairs),
+            below_pct=100 * sum(x > y for x, y in pairs) / len(pairs),
         )
     return rows
 
 
-def aggregate(runs, keys, summary_rows, target):
-    n = len(summary_rows)
-    seeds = [r["seed"] for r in summary_rows]
-    gaps = [r["mean_gap"] for r in summary_rows]
+def aggregate(runs, keys, seeds, stats_by_seed):
+    n = len(seeds)
+    gaps = [stats_by_seed[s]["mean_gap"] for s in seeds]
     g = st.mean(gaps)
     coords = []
     for key in keys:
@@ -104,16 +94,15 @@ def aggregate(runs, keys, summary_rows, target):
         raise ValueError("Mean gap cannot be recovered from plotted points")
     stats = dict(
         n=n,
-        group="all runs" if target is None else "nearest of 100",
-        selection_target=target,
+        group="all runs" if n == len(runs) else "first seeds",
+        first_seed=seeds[0],
+        last_seed=seeds[-1],
         gap=g,
         sample_sd=st.stdev(gaps) if n > 1 else None,
         min_gap=min(gaps),
         max_gap=max(gaps),
         median_gap=st.median(gaps),
-        abs_error_vs_paper=abs(g - REFERENCE),
-        relative_error_vs_paper_pct=100 * abs(g - REFERENCE) / abs(REFERENCE),
-        mean_below_pct=st.mean(r["below_pct"] for r in summary_rows),
+        mean_below_pct=st.mean(stats_by_seed[s]["below_pct"] for s in seeds),
         below_after_averaging_pct=100 * sum(r["gap"] > 0 for r in coords) / len(coords),
     )
     return stats, coords
@@ -121,17 +110,11 @@ def aggregate(runs, keys, summary_rows, target):
 
 def build(path=DATA, out=OUT, *, fresh=False):
     runs, keys = load(path, fresh=fresh)
-    ranking = rank_runs(runs)
+    panels = seed_groups(runs.keys(), fresh=fresh)
+    stats_by_seed = seed_stats(runs)
+    groups = [aggregate(runs, keys, seeds, stats_by_seed) for seeds in panels]
     out.mkdir(parents=True, exist_ok=True)
-    write_csv(out / "seed_ranking.csv", ranking)
-    groups = []
-    panels = {len(runs): None} if fresh else GROUPS
-    for n, target in panels.items():
-        if target is None:
-            chosen = ranking
-        else:
-            chosen = sorted(ranking, key=lambda r: (abs(r["mean_gap"] - target), r["seed"]))[:n]
-        groups.append(aggregate(runs, keys, chosen, target))
+    write_csv(out / "seed_stats.csv", list(stats_by_seed.values()))
     write_csv(out / "summary.csv", [s for s, _ in groups])
     write_csv(out / "coordinates.csv", [p for _, points in groups for p in points])
     for s, _ in groups:
