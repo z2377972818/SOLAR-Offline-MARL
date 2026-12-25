@@ -1,4 +1,4 @@
-"""Optional CPU MAPPO behavior policy training and fixed-policy SMAC collection."""
+"""CPU MAPPO behavior policy training and fixed-policy SMAC collection."""
 
 import argparse
 import json
@@ -10,8 +10,8 @@ from torch import nn
 from torch.distributions import Categorical
 
 from .agent import Actor, mlp
-from .holdout import sha
-from .mappo_data import DIMS, FIELDS, LIMIT, MAP, validate
+from .datasets import MAP, MAPPO_DIR, sha
+from .mappo_data import DIMS, FIELDS, LIMIT, validate
 from .runtime import log, save
 
 POLICY = "solar-smac-mappo-v1"
@@ -171,11 +171,21 @@ def main():
     fit.add_argument("--batch-episodes", type=int, default=16)
     fit.add_argument("--save-every", type=int, default=50_000)
     record = commands.add_parser("collect")
-    record.add_argument("--checkpoint", required=True, type=Path)
-    for command, seed in ((fit, 101), (record, 202)):
+    record.add_argument(
+        "--checkpoint",
+        type=Path,
+        default=MAPPO_DIR / "behavior/actor.pt",
+        help="Frozen MAPPO actor (default: %(default)s)",
+    )
+    for command, seed, folder in ((fit, 101, "behavior"), (record, 202, "raw")):
         command.add_argument("--steps", type=int, required=True)
         command.add_argument("--seed", type=int, default=seed)
-        command.add_argument("--out", required=True, type=Path, help="New output directory")
+        command.add_argument(
+            "--out",
+            default=MAPPO_DIR / folder,
+            type=Path,
+            help="New output directory (default: %(default)s)",
+        )
     args = parser.parse_args()
     if min(args.steps, getattr(args, "batch_episodes", 1), getattr(args, "save_every", 1)) < 1:
         parser.error("Step counts and batch sizes must be positive")

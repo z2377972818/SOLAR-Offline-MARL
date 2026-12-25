@@ -31,7 +31,7 @@ The paper studies win rates, learning dynamics, value estimation and component a
 
 ## Quick start
 
-Run the released critics on CPU with Python 3.11+. The evaluation uses the included states and actions and requires no game client.
+Run the 100 archived OG-MARL Core critics on CPU with Python 3.11+. The evaluation uses the included states and actions and requires no game client.
 
 ```bash
 git clone https://github.com/z2377972818/SOLAR-Offline-MARL.git
@@ -40,7 +40,7 @@ python -m pip install -r requirements.txt
 python reproduce.py
 ```
 
-Open `outputs/figure3/figure3.pdf` for the four panels. The [training guide](TRAINING.md) covers the released OG-MARL Core experiment and [collecting new MAPPO trajectories](MAPPO.md).
+Open `outputs/figure3/figure3.pdf` for the four panels. [New SOLAR training](TRAINING.md) defaults to [MAPPO trajectories](MAPPO.md) and a CQL temperature of 1.0.
 
 ## Figure 3
 

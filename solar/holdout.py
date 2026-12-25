@@ -1,21 +1,13 @@
-"""Recover the fixed evaluation panel from the original dataset."""
+"""Sample an evaluation panel from held-out episodes of the training dataset."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 
 from .data import Data
-
-
-def sha(path):
-    h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for block in iter(lambda: f.read(2**20), b""):
-            h.update(block)
-    return h.hexdigest()
+from .datasets import MAPPO_DATA, MAPPO_PANEL, sha
 
 
 def sample_actions(states, actions, legal, indices, rng):
@@ -71,6 +63,7 @@ def prepare(data_path, root, seed):
     ep = np.searchsorted(offsets, eligible, side="right") - 1
     # Preserve transition order so every seed evaluates the same (state, actions) pairs.
     chosen = eligible[show]
+    root.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         root / "panel.npz",
         state=d.s[chosen].numpy(),
@@ -83,7 +76,7 @@ def prepare(data_path, root, seed):
     )
     meta = dict(
         data=Path(data_path).name,
-        data_sha256=sha(data_path),
+        data_sha256=d.digest,
         test_episodes=len(set(ep)),
         test_transitions=len(idx),
         eligible=len(eligible),
@@ -99,8 +92,14 @@ def prepare(data_path, root, seed):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--data", type=Path, default=Path("data/5m_vs_6m_Medium.npz"))
-    p.add_argument("--out", type=Path, default=Path("local"))
+    p.add_argument(
+        "--data", type=Path, default=MAPPO_DATA, help="Offline dataset (default: %(default)s)"
+    )
+    p.add_argument(
+        "--out",
+        type=Path,
+        default=MAPPO_PANEL.parent,
+        help="Panel directory (default: %(default)s)",
+    )
     args = p.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
     prepare(args.data, args.out, 4400)

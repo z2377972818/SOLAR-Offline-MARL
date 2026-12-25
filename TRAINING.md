@@ -1,81 +1,96 @@
 # Training SOLAR on SMAC
 
-[Project](README.md) · [Q-value experiment](METHODS.md) · [Paper](https://proceedings.mlr.press/v306/zhang26ap.html)
+[Project](README.md) · [MAPPO collection](MAPPO.md) · [Archived Figure 3](METHODS.md)
 
-Use this guide to train new critics for the right panel of Figure 3. To evaluate the included 100 critics, run `python reproduce.py` directly. Both workflows use recorded data and run without a StarCraft II installation. To collect new trajectories in SMAC, follow the separate [MAPPO guide](MAPPO.md).
+New SOLAR runs use MAPPO trajectories on `5m_vs_6m` and CQL temperature **1.0** by default. To evaluate the 100 archived OG-MARL Core critics directly, use `python reproduce.py`. Those results retain their [original settings](METHODS.md#comparison-with-the-paper).
 
-## 1. Prepare the offline data
+## Train on MAPPO trajectories
 
-Use Python 3.11 or 3.12 in a fresh environment. Run the commands from the repository root. For GPU training install the [PyTorch build](https://pytorch.org/get-started/locally/) matching your CUDA environment.
+Run commands from the repository root. Use Python 3.11 and install the [PyTorch build](https://pytorch.org/get-started/locally/) for your machine. Prepare the dataset once, either by [collecting new trajectories](MAPPO.md) or by importing a collection with its `manifest.json` and NPZ shards in `local/mappo/raw/`. Only online collection needs StarCraft II.
 
 ```bash
 python -m pip install -r requirements-training.txt
 python scripts/prepare.py
+```
+
+Skip the import if the collection guide already produced `local/mappo/dataset/5m_vs_6m_MAPPO.npz` and its JSON metadata. The importer checks complete episodes, action masks, terminal flags and file hashes. Missing MAPPO data will stop the run. Quality depends on the behavior policy and should be measured on a separate pilot.
+
+```bash
 python -m solar.holdout
+python -m solar.pretrain
+python -m solar.train --seeds 6001
+python reproduce.py --trained
 ```
 
-[prepare.py](scripts/prepare.py) downloads the [OG-MARL Core SMAC v1 archive](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) for `5m_vs_6m` (about 2 GB), verifies its SHA-256 and converts the Medium split. To reuse a download, place `5m_vs_6m.zip` in `local/cache/`. Allow at least 6 GB of disk space for preprocessing.
-
-| Output | Contents |
+| Stage | Default output |
 |---|---|
-| `data/5m_vs_6m_Medium.npz` | 996,856 transitions from 39,284 whole episodes |
-| `local/panel.npz` | 200 test transitions, their recorded actions and ten sampled joint actions per transition |
-| `local/sample.json` | Split size, sampling seeds and file digests |
+| Import | `local/mappo/dataset/5m_vs_6m_MAPPO.npz` and its metadata |
+| Test panel | `local/mappo/panel/panel.npz` and `sample.json` |
+| World models | `local/mappo/world/` |
+| Offline training | `local/mappo/training/solar/seed6001/` |
+| Evaluation | `outputs/retrained/figure3.pdf` and the measured Q values |
 
-The [episode split](solar/data.py) uses seed 2026 for 37,320 training, 982 validation and 982 test episodes. The [sampler](solar/holdout.py) draws legal joint actions with replacement using seed 4400. It rejects actions logged anywhere for the identical state. Seed 4401 selects the 200 transitions without replacement. To check that the panel matches the one shipped here, run
+The [episode split](solar/data.py) uses seed 2026 and reserves 2.5% of whole episodes each for validation and testing, rounded down. The [sampler](solar/holdout.py) draws ten legal joint actions with replacement using seed 4400 and rejects actions logged for the identical state. Seed 4401 selects 200 eligible transitions without replacement. The world model, critic and panel record the dataset digest so the evaluation can detect mixed inputs.
 
-```bash
-python -c "import numpy as np; a=np.load('data/panel.npz'); b=np.load('local/panel.npz'); np.testing.assert_equal(dict(a),dict(b))"
-```
+## Training settings
 
-## 2. Train the world models and one policy
-
-```bash
-python -m solar.pretrain --members 5 --steps 8000 --seed 100
-python -m solar.train --seeds 6001 --steps 500000 --cql-temperature 1.74
-```
-
-The first command pretrains five Transformer world models in `local/world/`. The second trains one seed under `local/training/solar/seed6001/`. Each seed directory contains the configuration, training log and checkpoints. Use a fresh output directory for each new experiment.
-
-| Setting | Value used for this release |
+| Setting | Default |
 |---|---|
-| Ensemble | Seeds 100–104, 8,000 updates each, 256 transitions per batch |
-| Simulated evaluation | Every 10,000 updates, 32 fixed starting points, five-step rollouts |
+| Ensemble | Seeds 100–104, 8,000 updates per model, batch size 256 |
+| Simulated evaluation | Every 10,000 updates, 32 starting points, five-step rollouts |
 | Plateau test | 1,000 bootstrap draws, three consecutive checks, significance level 0.05 |
 | Model replay | Refreshed every 2,000 updates from 2,048 starts |
-| Critic update | 192 real and 64 simulated transitions, discount 0.99, learning rate 0.0003 |
-| Conservative penalty | Weight 1, one logged action, four policy samples and five uniform legal samples |
+| Critic | 192 real and 64 simulated transitions, discount 0.99, learning rate 0.0003 |
+| CQL | Temperature 1.0, weight 1.0, one recorded action, four policy samples and five uniform legal samples |
 | Evaluation | Final online critic after 500,000 updates |
 
-The original runs in this repository used Python 3.12, PyTorch 2.9.1 and H100 GPUs. The dataset, world models and action draws were shared across the 100 runs. New training can vary with hardware, libraries and stochastic updates. The training loop never reads the paper coordinates, the Q-value CSV or the subset targets.
+The default temperature gives the log-mean-exp expression in Equation 15. The paper does not report a separate temperature parameter. For an optional sweep, try `--cql-temperature` values from 1.0 to 1.74, using a separate `--out` for each run.
 
-The [released OG-MARL Core experiment](METHODS.md#comparison-with-the-paper) uses a CQL temperature of 1.74 chosen during exploratory comparisons. For a separate comparison with the temperature implicit in Equation 15, pass `--cql-temperature 1.0 --out local/t1`. The dataset still differs from the MAPPO collection described in Appendix B.
-
-## 3. Evaluate your checkpoints
+To train several seeds together, specify them after `--seeds`. The evaluation uses every seed in the supplied directory. Standard deviation requires at least two seeds.
 
 ```bash
-python reproduce.py --trained local/training/solar --panel local/panel.npz
-```
-
-This reads every `seed*/critic.pt` in that directory and writes the measured Q values, summary and figure to `outputs/retrained/`. The plot includes all supplied seeds. A single training run has no between-seed standard deviation. Use `--out` to keep different evaluations separate.
-
-For the full set of 100 training seeds, reuse the same ensemble and run the following commands in Bash. This performs 50 million policy and critic updates.
-
-```bash
-python -m solar.train --seeds {6001..6100} --out local/full
-python reproduce.py --trained local/full/solar --panel local/panel.npz --out outputs/full
+python -m solar.train --seeds 6001 6002 6003 --out local/mappo/three
+python reproduce.py --trained local/mappo/three/solar --out outputs/three
 ```
 
 <details>
-<summary>Short CPU check of the training loop</summary>
+<summary>Short CPU check on prepared MAPPO data</summary>
 
-After preparing the dataset, these commands exercise pretraining, offline updates, checkpoint loading and plotting with a reduced budget. Use the resulting files only to check that the pipeline runs.
+After importing data and running `python -m solar.holdout`, use this reduced budget to verify the pipeline.
 
 ```bash
 python -m solar.pretrain --device cpu --steps 2 --members 2 --out local/smoke/world
 python -m solar.train --device cpu --world local/smoke/world --out local/smoke/train \
   --seeds 6001 --steps 8 --interval 2 --refresh 2 --rollouts 128 --fast 32
-python reproduce.py --trained local/smoke/train/solar --panel local/panel.npz --out outputs/smoke
+python reproduce.py --trained local/smoke/train/solar --out outputs/smoke
+```
+
+</details>
+
+## Archived experiment
+
+The 100 released critics share one five-model ensemble and use the [OG-MARL Core SMAC v1 Medium split](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1). These runs used temperature 1.74. The original training environment used Python 3.12, PyTorch 2.9.1 and H100 GPUs. New runs can differ due to stochastic training and hardware.
+
+<details>
+<summary>Recover the archived sampling panel or retrain with the archived settings</summary>
+
+The [archive importer](scripts/prepare_archive.py) downloads about 2 GB and checks the archive SHA-256. The split contains 996,856 transitions across 37,320 training, 982 validation and 982 test episodes.
+
+```bash
+python scripts/prepare_archive.py --out local/archive/dataset
+DATA=local/archive/dataset/5m_vs_6m_Medium.npz
+python -m solar.holdout --data "$DATA" --out local/archive/panel
+python -c "import numpy as np; np.testing.assert_equal(dict(np.load('data/panel.npz')), dict(np.load('local/archive/panel/panel.npz')))"
+```
+
+To retrain one critic with the archived configuration, use separate directories and set the temperature explicitly. To train the full cohort in Bash, replace `--seeds 6001` with `--seeds {6001..6100}`.
+
+```bash
+python -m solar.pretrain --data "$DATA" --out local/archive/world
+python -m solar.train --data "$DATA" --world local/archive/world \
+  --out local/archive/training --seeds 6001 --cql-temperature 1.74
+python reproduce.py --trained local/archive/training/solar \
+  --panel local/archive/panel/panel.npz --out outputs/archive
 ```
 
 </details>

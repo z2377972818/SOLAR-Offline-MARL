@@ -5,6 +5,8 @@ from typing import NamedTuple
 import numpy as np
 import torch
 
+from .datasets import dataset_digest
+
 
 class Frame(NamedTuple):
     s: torch.Tensor
@@ -15,7 +17,8 @@ class Frame(NamedTuple):
 
 class Data:
     def __init__(self, path, device, sparse=False):
-        with np.load(path) as arrays:
+        self.digest = dataset_digest(path)
+        with np.load(path, allow_pickle=False) as arrays:
             for k in ("s", "o", "a", "r", "legal", "done", "win"):
                 setattr(self, k, torch.from_numpy(arrays[k]).to(device))
         self.device = device

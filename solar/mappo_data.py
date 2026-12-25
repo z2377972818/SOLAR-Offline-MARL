@@ -6,9 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .holdout import sha
+from .datasets import MAP, MAPPO_DATA, MAPPO_DIR, sha
 
-MAP = "5m_vs_6m"
 DIMS = (98, 55, 5, 12)
 LIMIT = 70
 FIELDS = {
@@ -59,7 +58,13 @@ def validate(data):
 
 
 def export(source, out):
-    manifest = json.loads((source / "manifest.json").read_text())
+    manifest_path = source / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            f"Missing {manifest_path}. Collect episodes with python -m solar.mappo collect "
+            "or pass the directory containing your MAPPO collection. See MAPPO.md."
+        )
+    manifest = json.loads(manifest_path.read_text())
     if manifest.get("map") != MAP or manifest.get("algorithm") != "MAPPO":
         raise ValueError("Expected a MAPPO collection on 5m_vs_6m")
     policy_hash = manifest.get("policy_sha256", "")
@@ -94,7 +99,7 @@ def export(source, out):
     if (episodes, wins) != (manifest["episodes"], manifest["wins"]):
         raise ValueError("Episode or win count mismatch")
     out.mkdir(parents=True, exist_ok=False)
-    target = out / f"{MAP}_MAPPO.npz"
+    target = out / MAPPO_DATA.name
     np.savez(target, **arrays)
     metadata = dict(manifest, win_rate=wins / episodes, dataset_sha256=sha(target))
     target.with_suffix(".json").write_text(json.dumps(metadata, indent=2) + "\n")
@@ -102,9 +107,21 @@ def export(source, out):
     return target
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Directory with manifest.json and raw shards")
-    parser.add_argument("--out", type=Path, required=True, help="New dataset directory")
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
+    parser.add_argument(
+        "source",
+        type=Path,
+        nargs="?",
+        default=MAPPO_DIR / "raw",
+        help="MAPPO collection directory containing manifest.json and raw shards",
+    )
+    parser.add_argument("--out", type=Path, default=MAPPO_DATA.parent, help="New dataset directory")
     args = parser.parse_args()
     export(args.source, args.out)
+
+
+if __name__ == "__main__":
+    main()

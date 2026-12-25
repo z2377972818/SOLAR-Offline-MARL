@@ -10,6 +10,7 @@ import torch
 
 from .agent import Agent, Replay
 from .data import Data
+from .datasets import MAPPO_DATA, MAPPO_DIR
 from .probe import Probe
 from .runtime import Steps, log, save, setup
 from .shaping import Plateau
@@ -21,7 +22,9 @@ def train(args, data, models, scale, seed):
     setup(seed, args.device)
     folder = args.out / args.variant / f"seed{seed}"
     folder.mkdir(parents=True, exist_ok=False)
-    config = json.loads(json.dumps(vars(args), default=str)) | dict(seed=seed)
+    config = json.loads(json.dumps(vars(args), default=str)) | dict(
+        seed=seed, data_sha256=data.digest
+    )
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     logs = folder / "train.jsonl"
     graph = not args.no_graph and args.device == "cuda"
@@ -115,9 +118,19 @@ def train(args, data, models, scale, seed):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/5m_vs_6m_Medium.npz")
-    p.add_argument("--world", type=Path, default=Path("local/world"))
-    p.add_argument("--out", type=Path, default=Path("local/training"))
+    p.add_argument("--data", default=str(MAPPO_DATA), help="Offline dataset (default: %(default)s)")
+    p.add_argument(
+        "--world",
+        type=Path,
+        default=MAPPO_DIR / "world",
+        help="Ensemble directory (default: %(default)s)",
+    )
+    p.add_argument(
+        "--out",
+        type=Path,
+        default=MAPPO_DIR / "training",
+        help="Run directory (default: %(default)s)",
+    )
     p.add_argument(
         "--variant", default="solar", choices=["solar", "no_ars", "no_wm", "static", "c", "d", "e"]
     )
@@ -135,7 +148,13 @@ def main():
     p.add_argument("--bc", type=float, default=0.0)
     p.add_argument("--policy-draws", type=int, choices=[2, 3, 4], default=4)
     p.add_argument("--negative-penalty", type=float, default=0.0)
-    p.add_argument("--cql-temperature", type=float, default=1.74)
+    # Eq. 15 corresponds to 1.0. For a temperature sweep, try 1.0 to 1.74.
+    p.add_argument(
+        "--cql-temperature",
+        type=float,
+        default=1.0,
+        help="CQL temperature (default: %(default)s). Suggested sweep: 1.0 to 1.74.",
+    )
     p.add_argument("--cql", type=float, default=1.0)
     p.add_argument("--sparse", action="store_true")
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
@@ -157,7 +176,11 @@ def main():
     if args.variant != "no_wm":
         models, meta = load_world(args.world, args.device)
         assert meta["dims"] == data.dims and args.sparse == meta["config"]["sparse"]
-        assert Path(args.data).name == Path(meta["config"]["data"]).name
+        if "data_sha256" in meta:
+            if meta["data_sha256"] != data.digest:
+                p.error("The world models were pretrained on a different dataset. Check --world.")
+        elif Path(args.data).name != Path(meta["config"]["data"]).name:
+            p.error("The training data filename does not match the legacy world models.")
         scale = meta["scale"]
     for seed in args.seeds:
         if args.device == "cuda":

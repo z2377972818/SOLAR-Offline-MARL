@@ -6,14 +6,20 @@ from pathlib import Path
 import torch
 
 from .data import Data
+from .datasets import MAPPO_DATA, MAPPO_DIR
 from .runtime import Steps, log, save, setup
 from .world import World, evaluate
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/5m_vs_6m_Medium.npz")
-    p.add_argument("--out", type=Path, default=Path("local/world"))
+    p.add_argument("--data", default=str(MAPPO_DATA), help="Offline dataset (default: %(default)s)")
+    p.add_argument(
+        "--out",
+        type=Path,
+        default=MAPPO_DIR / "world",
+        help="Ensemble directory (default: %(default)s)",
+    )
     p.add_argument("--steps", type=int, default=8000)
     p.add_argument("--members", type=int, default=5)
     p.add_argument("--batch", type=int, default=256)
@@ -27,9 +33,9 @@ def main():
     if args.out.exists() and any(args.out.iterdir()):
         p.error(f"Choose an empty --out directory: {args.out}")
     setup(args.seed, args.device)
-    args.out.mkdir(parents=True, exist_ok=True)
     graph = args.device == "cuda" and not args.no_graph
     data = Data(args.data, args.device, args.sparse)
+    args.out.mkdir(parents=True, exist_ok=True)
     members = []
     for k in range(args.members):
         torch.manual_seed(args.seed + k)
@@ -67,7 +73,11 @@ def main():
     result = evaluate(members, data)
     log(args.out / "pretrain.jsonl", **result)
     meta = dict(
-        count=len(members), dims=data.dims, config=vars(args) | dict(out=str(args.out)), **result
+        count=len(members),
+        dims=data.dims,
+        data_sha256=data.digest,
+        config=vars(args) | dict(out=str(args.out)),
+        **result,
     )
     save(meta, args.out / "ensemble.pt")
     (args.out / "ensemble.json").write_text(json.dumps(meta, indent=2) + "\n")

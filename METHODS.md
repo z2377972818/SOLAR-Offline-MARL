@@ -42,7 +42,7 @@ The plotting code reads `reference/figure3_paper.csv` solely to show the referen
 
 All 100 runs used [OG-MARL Core](https://huggingface.co/datasets/InstaDeepAI/og-marl/tree/27331779156da99d2c7b06d8427702928428ee6d/core/smac_v1) trajectories whose [collection policy for `5m_vs_6m`](https://instadeepai.github.io/og-marl/dataset_cards/og_marl/#:~:text=5m_vs_6m) differs from the MAPPO policy described in Appendix B.
 
-We used a CQL temperature of 1.74 after exploratory comparisons with the published plot. Equation 15 has the form obtained by setting the temperature to 1 in our implementation. The paper does not explicitly report a temperature. See the [training settings](TRAINING.md) or [collect new MAPPO trajectories](MAPPO.md). Agreement in the mean does not imply identical scatter plots or policy win rates.
+The archived critics used a CQL temperature of 1.74 chosen during exploratory comparisons. [New training](TRAINING.md) defaults to 1.0, which gives the form of Equation 15. The paper does not explicitly report a temperature. Changing this setting only affects new training. Agreement in the mean does not imply identical scatter plots or policy win rates.
 
 ## From predictions to a panel
 
